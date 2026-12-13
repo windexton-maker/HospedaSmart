@@ -1,45 +1,101 @@
-const inputUrlApi = document.getElementById("url-api");
-const btnHealth = document.getElementById("btn-health");
-const btnHora = document.getElementById("btn-hora");
-const textoEstado = document.getElementById("estado");
-const cajaResultado = document.getElementById("resultado");
+// Reemplaza por la URL fija de tu túnel de Cloudflare (sin barra final):
+const API_BASE_URL = "https://api.kfixsolutions.uk";
 
-const CLAVE_ALMACENAMIENTO = "hospedasmart_tunnel_url";
+const elHoras = document.getElementById("horas");
+const elMinutos = document.getElementById("minutos");
+const elSegundos = document.getElementById("segundos");
+const elFechaTexto = document.getElementById("fecha-texto");
+const elZonaHoraria = document.getElementById("zona-horaria");
+const elEstado = document.getElementById("estado");
+const btnConsultar = document.getElementById("btn-consultar");
 
-inputUrlApi.value = localStorage.getItem(CLAVE_ALMACENAMIENTO) || "";
+let desfaseMs = null;
+let intervaloReloj = null;
+let zonaServidor = "America/Guayaquil";
 
-inputUrlApi.addEventListener("input", () => {
-  localStorage.setItem(CLAVE_ALMACENAMIENTO, inputUrlApi.value.trim());
-});
+function formatearFechaLarga(fechaObj, zona) {
+  return new Intl.DateTimeFormat("es-EC", {
+    timeZone: zona,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(fechaObj);
+}
 
-async function invocarEndpoint(ruta) {
-  const urlBase = inputUrlApi.value.trim().replace(/\/+$/, "");
+function obtenerPartesHora(fechaObj, zona) {
+  const partes = new Intl.DateTimeFormat("es-EC", {
+    timeZone: zona,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(fechaObj);
 
-  if (!urlBase) {
-    textoEstado.textContent = "Estado: ingresa la URL del túnel de Cloudflare";
-    return;
+  const mapa = {};
+  for (const p of partes) {
+    mapa[p.type] = p.value;
   }
+  return mapa;
+}
 
-  const endpoint = `${urlBase}${ruta}`;
-  textoEstado.textContent = `Estado: consultando ${endpoint}...`;
-  cajaResultado.textContent = "";
+function actualizarPantalla() {
+  if (desfaseMs === null) return;
+
+  const ahoraSincronizado = new Date(Date.now() + desfaseMs);
+  const { hour, minute, second } = obtenerPartesHora(ahoraSincronizado, zonaServidor);
+
+  elHoras.textContent = hour;
+  elMinutos.textContent = minute;
+  elSegundos.textContent = second;
+  elFechaTexto.textContent = formatearFechaLarga(ahoraSincronizado, zonaServidor);
+}
+
+async function consultarHora() {
+  btnConsultar.disabled = true;
+  btnConsultar.textContent = "Consultando...";
+  elEstado.classList.remove("error");
+  elEstado.textContent = "";
 
   try {
-    const respuesta = await fetch(endpoint);
-    const cuerpoTexto = await respuesta.text();
-    textoEstado.textContent = `Estado: HTTP ${respuesta.status}`;
+    const inicioPeticion = Date.now();
+    const respuesta = await fetch(`${API_BASE_URL}/api/hora`, {
+      cache: "no-store",
+    });
 
-    try {
-      const json = JSON.parse(cuerpoTexto);
-      cajaResultado.textContent = JSON.stringify(json, null, 2);
-    } catch {
-      cajaResultado.textContent = cuerpoTexto || "(Sin contenido)";
+    if (!respuesta.ok) {
+      throw new Error(`HTTP ${respuesta.status}`);
     }
+
+    const datos = await respuesta.json();
+    const finPeticion = Date.now();
+
+    if (!datos.ok || !datos.fecha_hora) {
+      throw new Error("Respuesta inesperada del servidor");
+    }
+
+    const tiempoServidorMs = Date.parse(datos.fecha_hora);
+    const tiempoLocalMedioMs = Math.round((inicioPeticion + finPeticion) / 2);
+
+    desfaseMs = tiempoServidorMs - tiempoLocalMedioMs;
+    zonaServidor = datos.zona_horaria || "America/Guayaquil";
+    elZonaHoraria.textContent = zonaServidor;
+
+    actualizarPantalla();
+
+    if (intervaloReloj) {
+      clearInterval(intervaloReloj);
+    }
+    intervaloReloj = setInterval(actualizarPantalla, 250);
+
+    elEstado.textContent = "Sincronizado con el servidor";
   } catch (error) {
-    textoEstado.textContent = "Estado: error de conexión o CORS";
-    cajaResultado.textContent = String(error);
+    elEstado.classList.add("error");
+    elEstado.textContent = `No se pudo obtener la hora (${error.message})`;
+  } finally {
+    btnConsultar.disabled = false;
+    btnConsultar.textContent = "Consultar hora";
   }
 }
 
-btnHealth.addEventListener("click", () => invocarEndpoint("/api/health"));
-btnHora.addEventListener("click", () => invocarEndpoint("/api/hora"));
+btnConsultar.addEventListener("click", consultarHora);
