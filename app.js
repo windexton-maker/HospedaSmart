@@ -1,17 +1,26 @@
 const API_BASE_URL = "https://api.kfixsolutions.uk";
 
 const SECTORES = [
-  "Corazones (5-7)",
-  "Perritos",
-  "Nota express",
-  "Abrazo VIP",
-  "Vale especial",
+  "Corazones",
+  "Luna (Husky)",
+  "Vale McFlurry",
+  "Salida al Cine",
+  "Abrazo & Nota",
 ];
 
-const anguloSector = 360 / SECTORES.length; // 72 grados por sector
+const MAPA_SVG = {
+  corazones: "#svg-corazones",
+  luna: "#svg-luna",
+  mcflurry: "#svg-mcflurry",
+  cine: "#svg-cine",
+  abrazo: "#svg-abrazo",
+};
+
+const anguloSector = 360 / SECTORES.length;
 
 const ruletaEl = document.getElementById("ruleta");
 const btnGirar = document.getElementById("btn-girar");
+const iconoResultadoEl = document.querySelector("#icono-resultado use");
 const tituloResultadoEl = document.getElementById("titulo-resultado");
 const mensajeResultadoEl = document.getElementById("mensaje-resultado");
 const estadoEl = document.getElementById("estado");
@@ -24,57 +33,71 @@ let ultimoResumen = "";
 let ultimoDetalle = "";
 let mostrandoDetalle = false;
 
-// Coloca las etiquetas dentro de cada sector de la ruleta
 function renderizarEtiquetasRuleta() {
+  const radioEtiqueta = window.innerWidth < 420 ? 34 : 42;
   SECTORES.forEach((texto, idx) => {
     const span = document.createElement("span");
     span.className = "etiqueta-sector";
     span.textContent = texto;
 
     const centroGrados = idx * anguloSector + anguloSector / 2 - 90;
-    span.style.transform = `rotate(${centroGrados}deg) translate(42px, -50%)`;
+    span.style.transform = `rotate(${centroGrados}deg) translate(${radioEtiqueta}px, -50%)`;
     ruletaEl.appendChild(span);
   });
 }
 
-function lanzarElementos(cantidad = 6, simbolo = "❤️") {
+function lanzarIlustraciones(idOpcion, cantidad = 5) {
+  const hrefSvg = MAPA_SVG[idOpcion] || "#svg-corazones";
+  const baseTamano = window.innerWidth < 480 ? 44 : 58;
+
   for (let i = 0; i < cantidad; i++) {
-    const item = document.createElement("span");
-    item.className = "item-flotante";
-    item.textContent = simbolo;
+    const contenedor = document.createElement("div");
+    contenedor.className = "item-flotante";
 
-    const xPorc = Math.random() * 88 + 6;
-    const tamRem = (Math.random() * 1.1 + 1.35).toFixed(2);
-    const durSeg = (Math.random() * 1.3 + 2.5).toFixed(2);
-    const derivaPx = Math.round((Math.random() - 0.5) * 140);
-    const giroDeg = Math.round((Math.random() - 0.5) * 50);
-    const retrasoMs = i * 110;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 48 48");
 
-    item.style.setProperty("--x", `${xPorc}%`);
-    item.style.setProperty("--tamano", `${tamRem}rem`);
-    item.style.setProperty("--duracion", `${durSeg}s`);
-    item.style.setProperty("--deriva", `${derivaPx}px`);
-    item.style.setProperty("--giro", `${giroDeg}deg`);
-    item.style.animationDelay = `${retrasoMs}ms`;
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", hrefSvg);
+    svg.appendChild(use);
+    contenedor.appendChild(svg);
 
-    capaFlotante.appendChild(item);
+    const xPorc = Math.random() * 86 + 7;
+    const tamPx = Math.round(baseTamano * (Math.random() * 0.45 + 0.85));
+    const durSeg = (Math.random() * 1.4 + 2.8).toFixed(2);
+    const derivaPx = Math.round((Math.random() - 0.5) * 130);
+    const giroDeg = Math.round((Math.random() - 0.5) * 36);
+    const retrasoMs = i * 130;
+
+    contenedor.style.setProperty("--x", `${xPorc}%`);
+    contenedor.style.setProperty("--tamano", `${tamPx}px`);
+    contenedor.style.setProperty("--duracion", `${durSeg}s`);
+    contenedor.style.setProperty("--deriva", `${derivaPx}px`);
+    contenedor.style.setProperty("--giro", `${giroDeg}deg`);
+    contenedor.style.animationDelay = `${retrasoMs}ms`;
+
+    capaFlotante.appendChild(contenedor);
 
     setTimeout(() => {
-      item.remove();
-    }, parseFloat(durSeg) * 1000 + retrasoMs + 250);
+      contenedor.remove();
+    }, parseFloat(durSeg) * 1000 + retrasoMs + 300);
   }
 }
 
 function actualizarBadge(datos) {
-  const cant = datos.cantidad ?? 5;
+  const cant = datos.cantidad ?? 3;
   const plural = cant === 1 ? "" : "s";
 
   if (datos.id === "corazones") {
     ultimoResumen = `¡Te enviamos ${cant} corazón${cant === 1 ? "" : "es"}!`;
-  } else if (datos.id === "perritos") {
-    ultimoResumen = `¡Te enviamos ${cant} perrito${plural}!`;
+  } else if (datos.id === "luna") {
+    ultimoResumen = `¡Te enviamos ${cant} Luna${plural}!`;
+  } else if (datos.id === "mcflurry") {
+    ultimoResumen = `¡Te enviamos ${cant} vale${plural} de McFlurry!`;
+  } else if (datos.id === "cine") {
+    ultimoResumen = `¡Te enviamos ${cant} pase${plural} de cine!`;
   } else {
-    ultimoResumen = `¡Te enviamos ${cant} ${datos.simbolo || "✨"}!`;
+    ultimoResumen = `¡Te enviamos ${cant} detalle${plural}!`;
   }
 
   ultimoDetalle = `Folio ${datos.folio || "OK"} • Toca para volver`;
@@ -83,7 +106,6 @@ function actualizarBadge(datos) {
   badgeFlotante.classList.remove("oculto");
 }
 
-// Permite arrastrar el globo flotante y alternar detalle al hacer clic
 let arrastrando = false;
 let movido = false;
 let offsetX = 0;
@@ -122,7 +144,6 @@ badgeFlotante.addEventListener("pointerup", () => {
   }
 });
 
-// Calcula el ángulo para que el puntero superior (0 deg) quede sobre el índice elegido
 function calcularRotacionObjetivo(indiceGanador) {
   const centroSectorEnRuleta = indiceGanador * anguloSector + anguloSector / 2;
   const anguloDeseadoMod360 = (360 - centroSectorEnRuleta) % 360;
@@ -157,11 +178,12 @@ async function solicitarYGirar() {
     ruletaEl.style.transform = `rotate(${rotacionActual}deg)`;
 
     setTimeout(() => {
+      iconoResultadoEl.setAttribute("href", MAPA_SVG[datos.id] || "#svg-corazones");
       tituloResultadoEl.textContent = datos.titulo || "Respuesta del servidor";
       mensajeResultadoEl.textContent = datos.mensaje || "";
-      lanzarElementos(datos.cantidad || 6, datos.simbolo || "❤️");
+      lanzarIlustraciones(datos.id, datos.cantidad || 4);
       actualizarBadge(datos);
-      estadoEl.textContent = `Respondido por API (${datos.etiqueta})`;
+      estadoEl.textContent = `Respondido por API • ${datos.etiqueta}`;
       btnGirar.disabled = false;
       btnGirar.textContent = "Solicitar y girar ruleta";
     }, 3450);
