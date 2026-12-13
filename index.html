@@ -3,29 +3,51 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hora Oficial — HospedaSmart</title>
+  <title>Departamento de Solicitud de Cariño</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <main class="tarjeta">
-    <span id="zona-horaria" class="etiqueta">America/Guayaquil</span>
+  <div id="capa-flotante" class="capa-flotante" aria-hidden="true"></div>
 
-    <div class="reloj" aria-live="polite">
-      <span id="horas">--</span>
-      <span class="separador">:</span>
-      <span id="minutos">--</span>
-      <span class="separador">:</span>
-      <span id="segundos">--</span>
-    </div>
+  <main class="panel">
+    <header class="encabezado">
+      <span class="sello">Sistema Oficial • API en Vivo</span>
+      <h1>Solicitud de Cariño</h1>
+      <p class="subtitulo">
+        Gira la ruleta para enviar una petición al servidor y ver qué responde.
+      </p>
+    </header>
 
-    <p id="fecha-texto" class="fecha">Presiona el botón para sincronizar la hora</p>
+    <section class="zona-ruleta" aria-label="Ruleta de opciones">
+      <div class="puntero" aria-hidden="true">▼</div>
+      <div id="ruleta" class="ruleta">
+        <div class="centro-ruleta">API</div>
+      </div>
+    </section>
 
-    <button id="btn-consultar" class="boton" type="button">
-      Consultar hora
+    <button id="btn-girar" class="boton-girar" type="button">
+      Solicitar y girar ruleta
     </button>
+
+    <section id="resultado" class="resultado" aria-live="polite">
+      <p id="titulo-resultado" class="titulo-resultado">Listo para recibir una solicitud</p>
+      <p id="mensaje-resultado" class="mensaje-resultado">
+        Presiona el botón para consultar el servidor.
+      </p>
+    </section>
 
     <p id="estado" class="estado"></p>
   </main>
+
+  <div
+    id="badge-flotante"
+    class="badge-flotante oculto"
+    role="status"
+    title="Arrástrame o haz clic para alternar detalle"
+  >
+    <span class="punto-vivo" aria-hidden="true"></span>
+    <span id="texto-badge">Te enviamos 0 corazones</span>
+  </div>
 
   <script src="./app.js"></script>
 </body>
