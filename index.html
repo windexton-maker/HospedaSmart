@@ -3,26 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HospedaSmart API</title>
+  <title>Hora Oficial — HospedaSmart</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <main class="contenedor">
-    <h1>HospedaSmart API</h1>
+  <main class="tarjeta">
+    <span id="zona-horaria" class="etiqueta">America/Guayaquil</span>
 
-    <div class="controles">
-      <input
-        id="url-api"
-        type="text"
-        placeholder="https://tu-tunel.trycloudflare.com"
-        autocomplete="off"
-      />
-      <button id="btn-health" type="button">Consultar /api/health</button>
-      <button id="btn-hora" type="button">Consultar /api/hora</button>
+    <div class="reloj" aria-live="polite">
+      <span id="horas">--</span>
+      <span class="separador">:</span>
+      <span id="minutos">--</span>
+      <span class="separador">:</span>
+      <span id="segundos">--</span>
     </div>
 
-    <p id="estado" class="estado">Estado: listo</p>
-    <pre id="resultado" class="resultado">{}</pre>
+    <p id="fecha-texto" class="fecha">Presiona el botón para sincronizar la hora</p>
+
+    <button id="btn-consultar" class="boton" type="button">
+      Consultar hora
+    </button>
+
+    <p id="estado" class="estado"></p>
   </main>
 
   <script src="./app.js"></script>
