@@ -340,21 +340,3 @@ h1 {
     width: 58px;
   }
 }
-
-/* Accesibilidad: reducir animaciones */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-  }
-
-  .ruleta {
-    transition-duration: .01ms;
-  }
-
-  .ilustracion-flotante,
-  .ilustracion-flotante svg {
-    animation-duration: .01ms;
-  }
-}
