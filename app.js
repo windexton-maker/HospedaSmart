@@ -1,5 +1,5 @@
 
-const API_BASE_URL = "https://api.kfixsolutions.uk";
+const API_BASE_URL = "https://5100-38-19-74-55.ngrok-free.app";
 const TIEMPO_MAXIMO_GIRO = 4300;
 
 // El orden debe coincidir exactamente con OPCIONES_RULETA en server.py.
